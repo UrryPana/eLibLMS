@@ -1,0 +1,246 @@
+@page
+@model eLibrary.Pages.Student.DashboardModel
+@{
+    ViewData["Title"] = "Student Dashboard";
+}
+
+<div class="space-y-8">
+    <!-- Header with Digital Library Pass Card -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Student Greeting & Metric Badges -->
+        <div class="lg:col-span-2 bg-gradient-to-br from-indigo-900 to-indigo-800 text-white p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-700 text-indigo-200 mb-3">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Active Patron
+                </div>
+                <h1 class="text-3xl font-bold tracking-tight">Welcome back, @Model.CurrentUser.FullName!</h1>
+                <p class="text-indigo-200 text-sm mt-1">UUID: <span class="font-mono text-white">@Model.CurrentUser.UserUuid</span> | @Model.CurrentUser.Email</p>
+            </div>
+
+            <!-- Quick Metrics Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-indigo-700/60 text-center">
+                <div class="bg-indigo-950/40 p-3 rounded-2xl">
+                    <div class="text-2xl font-black text-white">@Model.ActiveLoans.Count <span class="text-xs text-indigo-300 font-normal">/ @Model.MaxBorrowLimit</span></div>
+                    <div class="text-xs text-indigo-300 mt-1">Books Borrowed</div>
+                </div>
+                <div class="bg-indigo-950/40 p-3 rounded-2xl">
+                    <div class="text-2xl font-black text-amber-300">@Model.PendingHolds.Count</div>
+                    <div class="text-xs text-indigo-300 mt-1">Pending Holds</div>
+                </div>
+                <div class="bg-indigo-950/40 p-3 rounded-2xl">
+                    <div class="text-2xl font-black @(Model.TotalUnpaidFines > 0 ? "text-rose-400" : "text-emerald-300")">
+                        $@Model.TotalUnpaidFines.ToString("F2")
+                    </div>
+                    <div class="text-xs text-indigo-300 mt-1">Overdue Fines</div>
+                </div>
+                <div class="bg-indigo-950/40 p-3 rounded-2xl">
+                    <div class="text-2xl font-black text-white">@Model.PastHistory.Count</div>
+                    <div class="text-xs text-indigo-300 mt-1">Total History</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scannable Digital Library Card (QR) -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Digital Library Pass</div>
+            
+            <div class="p-3 bg-white border-2 border-indigo-100 rounded-2xl shadow-inner inline-block my-2">
+                @if (!string.IsNullOrEmpty(Model.QrCodeBase64))
+                {
+                    <img src="data:image/png;base64,@Model.QrCodeBase64" alt="Student QR ID" class="w-40 h-40 object-contain mx-auto" />
+                }
+            </div>
+
+            <div class="font-mono text-xs font-bold text-slate-700 tracking-wider">@Model.CurrentUser.UserUuid</div>
+            <p class="text-xs text-slate-500 mt-1">Present this QR code to the circulation counter webcam for touchless checkouts.</p>
+        </div>
+    </div>
+
+    <!-- Active Loans Section with Live Countdowns -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-xl font-bold text-slate-900">Active Borrowings &amp; Holds</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Keep track of your due dates and renew loans before penalties apply.</p>
+            </div>
+            <a asp-page="./Catalog" class="px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition">
+                + Reserve Another Book
+            </a>
+        </div>
+
+        @if (!Model.ActiveLoans.Any() && !Model.PendingHolds.Any())
+        {
+            <div class="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl">
+                <svg class="w-10 h-10 text-slate-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+                <p class="text-sm text-slate-500 font-medium">You currently have no active borrowings or pending reservations.</p>
+                <a asp-page="./Catalog" class="inline-block mt-3 text-xs font-semibold text-indigo-600 hover:underline">Explore the catalog &rarr;</a>
+            </div>
+        }
+
+        <!-- Pending Holds List -->
+        @if (Model.PendingHolds.Any())
+        {
+            <div class="mb-6">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-700 mb-3 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> Pending Counter Pickups (@Model.PendingHolds.Count)
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @foreach (var hold in Model.PendingHolds)
+                    {
+                        <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 flex items-center justify-between">
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm">@hold.Book.Title</h4>
+                                <p class="text-xs text-slate-600">Reserved on @hold.RequestDate.ToString("MMM dd, yyyy HH:mm")</p>
+                                <span class="inline-block mt-1 text-xs text-amber-800 font-medium">Shelf: @(hold.Book.ShelfLocation ?? "General")</span>
+                            </div>
+                            <form method="post" asp-page-handler="CancelHold">
+                                <input type="hidden" name="transactionId" value="@hold.TransactionId" />
+                                <button type="submit" class="px-3 py-1.5 bg-white border border-amber-300 hover:bg-amber-100 text-amber-800 text-xs font-semibold rounded-lg transition shadow-sm">
+                                    Cancel Hold
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Active Loans List -->
+        @if (Model.ActiveLoans.Any())
+        {
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <th class="py-3 px-4">Book Details</th>
+                            <th class="py-3 px-4">Borrowed Date</th>
+                            <th class="py-3 px-4">Due Date</th>
+                            <th class="py-3 px-4">Status &amp; Countdown</th>
+                            <th class="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        @foreach (var loan in Model.ActiveLoans)
+                        {
+                            var daysRemaining = loan.DueDate.HasValue 
+                                ? (int)Math.Ceiling((loan.DueDate.Value - DateTime.UtcNow).TotalDays) 
+                                : 0;
+                            bool isOverdue = daysRemaining < 0 || loan.Status == TransactionStatuses.Overdue;
+
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-4">
+                                    <div class="font-bold text-slate-900">@loan.Book.Title</div>
+                                    <div class="text-xs text-slate-500">by @loan.Book.Author | ISBN: @loan.Book.ISBN</div>
+                                </td>
+                                <td class="py-3.5 px-4 text-slate-600 text-xs">
+                                    @(loan.BorrowDate?.ToString("MMM dd, yyyy") ?? "—")
+                                </td>
+                                <td class="py-3.5 px-4 text-xs font-semibold @(isOverdue ? "text-rose-600" : "text-slate-800")">
+                                    @(loan.DueDate?.ToString("MMM dd, yyyy") ?? "—")
+                                </td>
+                                <td class="py-3.5 px-4">
+                                    @if (isOverdue)
+                                    {
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                                            <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                                            Overdue by @Math.Abs(daysRemaining) day(s) ($@(loan.FineAmount.ToString("F2")) fine)
+                                        </span>
+                                    }
+                                    else if (daysRemaining <= 2)
+                                    {
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                            Due soon (@daysRemaining days remaining)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            @daysRemaining days left
+                                        </span>
+                                    }
+                                </td>
+                                <td class="py-3.5 px-4 text-right">
+                                    @if (!isOverdue)
+                                    {
+                                        <form method="post" asp-page-handler="Renew" class="inline">
+                                            <input type="hidden" name="transactionId" value="@loan.TransactionId" />
+                                            <button type="submit" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition">
+                                                Renew Loan
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-xs text-rose-600 font-semibold">Please return at counter</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <!-- Toggleable Past Loans History -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <details class="group">
+            <summary class="flex items-center justify-between cursor-pointer list-none">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Borrowing History (@Model.PastHistory.Count)</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Archived and returned reading records.</p>
+                </div>
+                <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg group-open:rotate-180 transition transform">
+                    &#9660;
+                </span>
+            </summary>
+            <div class="mt-6 pt-4 border-t border-slate-100 overflow-x-auto">
+                @if (!Model.PastHistory.Any())
+                {
+                    <p class="text-xs text-slate-500 text-center py-4">No past borrowing history yet.</p>
+                }
+                else
+                {
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-400 uppercase font-semibold">
+                                <th class="py-2.5 px-3">Book</th>
+                                <th class="py-2.5 px-3">Borrowed</th>
+                                <th class="py-2.5 px-3">Returned</th>
+                                <th class="py-2.5 px-3">Status</th>
+                                <th class="py-2.5 px-3">Fine Handled</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach (var past in Model.PastHistory)
+                            {
+                                <tr>
+                                    <td class="py-2.5 px-3 font-medium text-slate-800">@past.Book.Title</td>
+                                    <td class="py-2.5 px-3 text-slate-500">@(past.BorrowDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                    <td class="py-2.5 px-3 text-slate-500">@(past.ReturnDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                    <td class="py-2.5 px-3">
+                                        <span class="px-2 py-0.5 rounded text-slate-600 bg-slate-100">@past.Status</span>
+                                    </td>
+                                    <td class="py-2.5 px-3">
+                                        @if (past.FineAmount > 0)
+                                        {
+                                            <span>$@past.FineAmount.ToString("F2") @(past.FineWaived ? "(Waived)" : "(Settled)")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-slate-400">$0.00</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </details>
+    </div>
+</div>

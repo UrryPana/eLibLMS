@@ -1,0 +1,229 @@
+@page
+@model eLibrary.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "User & Staff Governance";
+}
+
+<div class="space-y-6">
+    <div class="sm:flex sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Staff &amp; User Governance</h1>
+            <p class="text-sm text-slate-500 mt-1">Full CRUD, role delegation, account activation, and soft-delete recovery.</p>
+        </div>
+        <div class="mt-4 sm:mt-0 flex gap-2">
+            <button type="button" onclick="openAddUserModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                + Add User / Staff Member
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <form method="get" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
+        <div class="flex-grow">
+            <input type="text" name="Search" value="@Model.Search" placeholder="Search by name, username, email, or UUID..." 
+                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:w-48">
+            <select name="Role" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">All Roles</option>
+                <option value="Admin" selected="@(Model.Role == "Admin" ? "selected" : null)">Admin</option>
+                <option value="Librarian" selected="@(Model.Role == "Librarian" ? "selected" : null)">Librarian</option>
+                <option value="Student" selected="@(Model.Role == "Student" ? "selected" : null)">Student</option>
+            </select>
+        </div>
+        <div class="flex items-center gap-2">
+            <input type="checkbox" id="showDeletedCheck" name="ShowDeleted" value="true" checked="@(Model.ShowDeleted ? "checked" : null)" class="rounded text-indigo-600" />
+            <label for="showDeletedCheck" class="text-xs font-medium text-slate-600">Show Soft-Deleted</label>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition">
+                Filter
+            </button>
+            @if (!string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Role) || Model.ShowDeleted)
+            {
+                <a asp-page="./Users" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">Clear</a>
+            }
+        </div>
+    </form>
+
+    <!-- Users Table -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="py-3 px-4">User</th>
+                        <th class="py-3 px-4">Role</th>
+                        <th class="py-3 px-4">UUID</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr class="hover:bg-slate-50/70 transition @(user.IsDeleted ? "bg-rose-50/40 opacity-70" : "")">
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-slate-900 flex items-center gap-2">
+                                    <span>@user.FullName</span>
+                                    @if (user.IsDeleted)
+                                    {
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] bg-rose-200 text-rose-800 font-bold uppercase">Deleted</span>
+                                    }
+                                </div>
+                                <div class="text-xs text-slate-500">@@@user.Username | @user.Email</div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                @if (user.Role == "Admin")
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">Admin</span>
+                                }
+                                else if (user.Role == "Librarian")
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Librarian</span>
+                                }
+                                else
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">Student</span>
+                                }
+                            </td>
+                            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">@user.UserUuid</td>
+                            <td class="py-3.5 px-4">
+                                @if (user.Status == UserStatuses.Active)
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Inactive</span>
+                                }
+                            </td>
+                            <td class="py-3.5 px-4 text-right space-x-2">
+                                @if (!user.IsDeleted)
+                                {
+                                    <button type="button" onclick="editUser(@user.UserId, '@user.FullName.Replace("'", "\\'") ', '@user.Username', '@user.Email', '@user.Role', '@user.Status')" 
+                                            class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                                        Edit
+                                    </button>
+                                    <form method="post" asp-page-handler="ToggleStatus" class="inline">
+                                        <input type="hidden" name="userId" value="@user.UserId" />
+                                        <button type="submit" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                                            @(user.Status == UserStatuses.Active ? "Disable" : "Enable")
+                                        </button>
+                                    </form>
+                                    <form method="post" asp-page-handler="SoftDelete" class="inline" onsubmit="return confirm('Soft-delete this user?');">
+                                        <input type="hidden" name="userId" value="@user.UserId" />
+                                        <button type="submit" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition">
+                                            Delete
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form method="post" asp-page-handler="Restore" class="inline">
+                                        <input type="hidden" name="userId" value="@user.UserId" />
+                                        <button type="submit" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-lg transition">
+                                            Restore
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit User Modal -->
+<div id="userModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <h3 id="userModalTitle" class="text-lg font-bold text-slate-900 mb-4">Add User / Staff</h3>
+        
+        <form method="post" asp-page-handler="SaveUser" class="space-y-3">
+            <input type="hidden" id="modalUserId" name="UserId" value="0" />
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                <input type="text" id="modalFullName" name="FullName" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                <input type="text" id="modalUsername" name="Username" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                <input type="email" id="modalEmail" name="Email" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+                    <select id="modalRole" name="Role" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <option value="Student">Student</option>
+                        <option value="Librarian">Librarian</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                    <select id="modalStatus" name="Status" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="passwordFieldContainer">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password <span id="passwordOptionalNote" class="font-normal text-slate-400 hidden">(leave blank to keep current)</span></label>
+                <input type="password" id="modalPassword" name="Password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-4">
+                <button type="button" onclick="closeUserModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                    Save User
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openAddUserModal() {
+            document.getElementById('userModalTitle').innerText = "Add User / Staff";
+            document.getElementById('modalUserId').value = "0";
+            document.getElementById('modalFullName').value = "";
+            document.getElementById('modalUsername').value = "";
+            document.getElementById('modalEmail').value = "";
+            document.getElementById('modalRole').value = "Librarian";
+            document.getElementById('modalStatus').value = "Active";
+            document.getElementById('modalPassword').required = true;
+            document.getElementById('passwordOptionalNote').classList.add('hidden');
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        function editUser(id, fullName, username, email, role, status) {
+            document.getElementById('userModalTitle').innerText = "Edit User: " + username;
+            document.getElementById('modalUserId').value = id;
+            document.getElementById('modalFullName').value = fullName;
+            document.getElementById('modalUsername').value = username;
+            document.getElementById('modalEmail').value = email;
+            document.getElementById('modalRole').value = role;
+            document.getElementById('modalStatus').value = status;
+            document.getElementById('modalPassword').required = false;
+            document.getElementById('passwordOptionalNote').classList.remove('hidden');
+            document.getElementById('userModal').classList.remove('hidden');
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').classList.add('hidden');
+        }
+    </script>
+}

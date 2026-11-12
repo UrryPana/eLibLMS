@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50 text-slate-800">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - eLibrary Portal</title>
+    <!-- Compiled Native Tailwind CSS -->
+    <link rel="stylesheet" href="~/css/output.css" asp-append-version="true" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+</head>
+<body class="min-h-full flex flex-col font-sans antialiased bg-slate-50 text-slate-900">
+    <header class="bg-indigo-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <a asp-page="/Index" class="flex items-center gap-2 text-xl font-bold tracking-tight text-white hover:text-indigo-200 transition">
+                        <svg class="w-7 h-7 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                        <span>eLibrary<span class="text-indigo-400 font-light text-sm ml-1">LMS</span></span>
+                    </a>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="hidden md:flex items-center space-x-1">
+                    <a asp-page="/Index" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Home</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @if (User.IsInRole("Student") || User.IsInRole("Admin"))
+                        {
+                            <a asp-page="/Student/Dashboard" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">My Dashboard</a>
+                            <a asp-page="/Student/Catalog" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Book Catalog</a>
+                        }
+
+                        @if (User.IsInRole("Librarian") || User.IsInRole("Admin"))
+                        {
+                            <span class="text-indigo-400 text-xs px-2 uppercase font-semibold">Staff:</span>
+                            <a asp-page="/Librarian/Circulation" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Circulation Desk</a>
+                            <a asp-page="/Librarian/Books" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Inventory</a>
+                            <a asp-page="/Librarian/Students" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Patrons</a>
+                            <a asp-page="/Librarian/Logs" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Shift Logs</a>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <span class="text-indigo-400 text-xs px-2 uppercase font-semibold">Admin:</span>
+                            <a asp-page="/Admin/Dashboard" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Analytics</a>
+                            <a asp-page="/Admin/Users" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">User Management</a>
+                            <a asp-page="/Admin/Settings" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Settings</a>
+                            <a asp-page="/Admin/AuditLogs" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-indigo-800 transition">Audit Logs</a>
+                        }
+                    }
+                </nav>
+
+                <!-- User profile / Auth buttons -->
+                <div class="flex items-center space-x-3">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="text-right hidden sm:block">
+                            <div class="text-sm font-semibold text-white">@User.Identity.Name</div>
+                            <div class="text-xs text-indigo-300 font-mono">
+                                @(User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value)
+                            </div>
+                        </div>
+                        <form method="post" asp-page="/Account/Logout" class="inline">
+                            <button type="submit" class="bg-indigo-800 hover:bg-rose-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition shadow-sm">
+                                Sign Out
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-page="/Account/Login" class="text-sm font-medium text-white hover:text-indigo-200 px-3 py-2">Sign In</a>
+                        <a asp-page="/Account/Register" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm px-3.5 py-1.5 rounded-lg font-medium transition shadow-sm">Register</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="mb-4 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between shadow-sm">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                    <span>@TempData["SuccessMessage"]</span>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900 text-sm font-bold">&times;</button>
+            </div>
+        }
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="mb-4 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between shadow-sm">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-rose-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <span>@TempData["ErrorMessage"]</span>
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-rose-600 hover:text-rose-900 text-sm font-bold">&times;</button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center sm:flex sm:justify-between sm:items-center text-xs text-slate-500">
+            <div>
+                &copy; 2026 eLibrary System. Engineered with ASP.NET Core &amp; Native Tailwind CSS.
+            </div>
+            <div class="mt-2 sm:mt-0 space-x-4">
+                <span>Database: SQLite (<code class="bg-slate-100 px-1 py-0.5 rounded">library.db</code>)</span>
+                <span>Role-Based Access Control</span>
+            </div>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

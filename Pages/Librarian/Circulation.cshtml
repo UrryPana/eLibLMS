@@ -1,0 +1,352 @@
+@page
+@model eLibrary.Pages.Librarian.CirculationModel
+@{
+    ViewData["Title"] = "Circulation Desk";
+}
+
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="sm:flex sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Circulation &amp; Lending Desk</h1>
+            <p class="text-sm text-slate-500 mt-1">Instant student barcode/QR scanner, hold approvals, checkout fulfillment, and returns.</p>
+        </div>
+        <div class="mt-4 sm:mt-0 flex gap-2">
+            <button type="button" onclick="openScannerModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                </svg>
+                Scan Student QR Code
+            </button>
+        </div>
+    </div>
+
+    <!-- Student Lookup Form -->
+    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+        <form method="get" class="flex flex-col sm:flex-row gap-3">
+            <div class="flex-grow">
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Lookup Patron (Scan UUID, User ID, or Username)</label>
+                <div class="relative">
+                    <input type="text" id="patronQueryInput" name="PatronQuery" value="@Model.PatronQuery" placeholder="Enter student UUID (e.g. STU-88219-X9), ID, or username..." 
+                           class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono" />
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="self-end flex gap-2">
+                <button type="submit" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-sm">
+                    Load Patron
+                </button>
+                @if (Model.SelectedStudent != null)
+                {
+                    <a asp-page="./Circulation" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">
+                        Clear
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+
+    @if (Model.SelectedStudent != null)
+    {
+        <!-- Loaded Student Profile Card -->
+        <div class="bg-white p-6 rounded-3xl border border-indigo-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-indigo-100 text-indigo-700 font-bold text-xl rounded-2xl flex items-center justify-center">
+                        @Model.SelectedStudent.FullName.Substring(0, 1)
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-xl font-bold text-slate-900">@Model.SelectedStudent.FullName</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                @Model.SelectedStudent.Status
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-mono mt-0.5">UUID: @Model.SelectedStudent.UserUuid | Email: @Model.SelectedStudent.Email | ID: #@Model.SelectedStudent.UserId</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-6 text-right">
+                    <div>
+                        <div class="text-xs text-slate-400 uppercase font-semibold">Active Loans</div>
+                        <div class="text-xl font-bold text-slate-800">@Model.ActiveLoans.Count <span class="text-xs text-slate-400">/ @Model.MaxBorrowLimit</span></div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-400 uppercase font-semibold">Outstanding Fine</div>
+                        <div class="text-xl font-bold @(Model.TotalFine > 0 ? "text-rose-600" : "text-emerald-600")">
+                            $@Model.TotalFine.ToString("F2")
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Checkout & Hold Fulfillment Section -->
+            <div class="mt-6 pt-2">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3">Issue New Book / Direct Checkout</h3>
+                <form method="post" asp-page-handler="DirectCheckout" class="flex flex-col sm:flex-row gap-3">
+                    <input type="hidden" name="studentId" value="@Model.SelectedStudent.UserId" />
+                    <input type="hidden" name="patronQuery" value="@Model.PatronQuery" />
+                    
+                    <div class="flex-grow">
+                        <select name="bookId" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                            <option value="">Select an available book from catalog...</option>
+                            @foreach (var book in Model.AvailableBooks)
+                            {
+                                <option value="@book.BookId">@book.Title (by @book.Author) — ISBN: @book.ISBN [Avail: @book.AvailableCopies, Shelf: @book.ShelfLocation]</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="sm:w-48">
+                        <input type="date" name="customDueDate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" title="Optional custom due date" />
+                    </div>
+
+                    <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition shadow-sm whitespace-nowrap">
+                        Issue Book
+                    </button>
+                </form>
+            </div>
+
+            <!-- Pending Holds for Approval -->
+            @if (Model.PendingHolds.Any())
+            {
+                <div class="mt-8 pt-6 border-t border-slate-100">
+                    <h3 class="text-sm font-bold text-amber-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Pending Hold Requests Waiting For Pickup (@Model.PendingHolds.Count)
+                    </h3>
+                    <div class="space-y-3">
+                        @foreach (var hold in Model.PendingHolds)
+                        {
+                            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <div class="font-bold text-slate-900 text-sm">@hold.Book.Title</div>
+                                    <div class="text-xs text-slate-600">Reserved on @hold.RequestDate.ToString("MMM dd, yyyy HH:mm") | Shelf: @(hold.Book.ShelfLocation ?? "General") | Stock: @hold.Book.AvailableCopies</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <form method="post" asp-page-handler="ApproveHold" class="inline">
+                                        <input type="hidden" name="holdTransactionId" value="@hold.TransactionId" />
+                                        <input type="hidden" name="studentId" value="@Model.SelectedStudent.UserId" />
+                                        <input type="hidden" name="bookId" value="@hold.BookId" />
+                                        <input type="hidden" name="patronQuery" value="@Model.PatronQuery" />
+                                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                                            Approve &amp; Checkout
+                                        </button>
+                                    </form>
+                                    <form method="post" asp-page-handler="CancelHold" class="inline">
+                                        <input type="hidden" name="transactionId" value="@hold.TransactionId" />
+                                        <input type="hidden" name="patronQuery" value="@Model.PatronQuery" />
+                                        <button type="submit" class="px-3 py-2 bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs font-semibold rounded-lg transition">
+                                            Cancel Hold
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Active Borrowings Table with Return & Fine Handling -->
+            <div class="mt-8 pt-6 border-t border-slate-100">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3">Active Borrowings &amp; Returns</h3>
+                @if (!Model.ActiveLoans.Any())
+                {
+                    <p class="text-xs text-slate-500 py-3">No current active loans for this student.</p>
+                }
+                else
+                {
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-400 uppercase">
+                                    <th class="py-2.5 px-3">Book</th>
+                                    <th class="py-2.5 px-3">Borrowed</th>
+                                    <th class="py-2.5 px-3">Due Date</th>
+                                    <th class="py-2.5 px-3">Status / Penalty</th>
+                                    <th class="py-2.5 px-3 text-right">Circulation Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @foreach (var loan in Model.ActiveLoans)
+                                {
+                                    bool isOverdue = loan.DueDate.HasValue && loan.DueDate.Value < DateTime.UtcNow;
+                                    <tr class="hover:bg-slate-50 transition">
+                                        <td class="py-3 px-3">
+                                            <div class="font-bold text-slate-900">@loan.Book.Title</div>
+                                            <div class="text-xs text-slate-500">ISBN: @loan.Book.ISBN</div>
+                                        </td>
+                                        <td class="py-3 px-3 text-xs text-slate-600">@(loan.BorrowDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                                        <td class="py-3 px-3 text-xs font-semibold @(isOverdue ? "text-rose-600" : "text-slate-800")">
+                                            @(loan.DueDate?.ToString("yyyy-MM-dd") ?? "—")
+                                        </td>
+                                        <td class="py-3 px-3">
+                                            @if (isOverdue)
+                                            {
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                                                    Overdue ($@loan.FineAmount.ToString("F2") fine)
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                                    On Schedule
+                                                </span>
+                                            }
+                                        </td>
+                                        <td class="py-3 px-3 text-right space-x-2">
+                                            <!-- Standard Return / Return with waiver modal -->
+                                            <button type="button" onclick="openReturnModal(@loan.TransactionId, '@loan.Book.Title.Replace("'", "\\'") ', @loan.FineAmount)" 
+                                                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                                                Process Return
+                                            </button>
+                                            <form method="post" asp-page-handler="Renew" class="inline">
+                                                <input type="hidden" name="transactionId" value="@loan.TransactionId" />
+                                                <input type="hidden" name="patronQuery" value="@Model.PatronQuery" />
+                                                <button type="submit" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                                                    Extend Due
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Return & Fine Modal -->
+<div id="returnModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+        <h3 class="text-lg font-bold text-slate-900">Process Book Return</h3>
+        <p id="modalBookTitle" class="text-sm text-slate-600 mt-1 font-medium"></p>
+        
+        <form method="post" asp-page-handler="ReturnBook" class="mt-4 space-y-4">
+            <input type="hidden" id="modalTransactionId" name="transactionId" />
+            <input type="hidden" name="patronQuery" value="@Model.PatronQuery" />
+
+            <div id="fineWarningBox" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm hidden">
+                <div class="font-bold">Calculated Overdue Fine: <span id="modalFineDisplay">$0.00</span></div>
+                <p class="text-xs mt-1">Collect cash payment or check the box below to waive.</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="waiveFineCheck" name="waiveFine" value="true" class="h-4 w-4 text-indigo-600 rounded border-slate-300" />
+                <label for="waiveFineCheck" class="text-sm font-medium text-slate-700">Waive Fine (Administrative override)</label>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Reason / Note (Logged in Audit Trail)</label>
+                <input type="text" name="reason" placeholder="e.g. Paid in full / Medical exemption" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeReturnModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                    Confirm Return
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Webcam QR Scanner Modal (html5-qrcode) -->
+<div id="scannerModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Scan Student Library Pass</h3>
+                <p class="text-xs text-slate-500">Hold QR code in front of camera or test scan below</p>
+            </div>
+            <button type="button" onclick="closeScannerModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+        </div>
+
+        <div class="my-4">
+            <div id="qr-reader" class="w-full rounded-2xl overflow-hidden bg-slate-100 min-h-[260px] flex items-center justify-center">
+                <span class="text-xs text-slate-400">Webcam viewfinder initializing...</span>
+            </div>
+        </div>
+
+        <!-- Simulated quick scanner test buttons -->
+        <div class="pt-3 border-t border-slate-100 text-center">
+            <span class="text-xs text-slate-400 font-medium block mb-2">Simulate Hardware Barcode/QR Scan:</span>
+            <div class="flex justify-center gap-2 flex-wrap">
+                <button type="button" onclick="simulateScan('STU-88219-X9')" class="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-mono rounded-lg hover:bg-indigo-100 border border-indigo-200">
+                    STU-88219-X9 (John)
+                </button>
+                <button type="button" onclick="simulateScan('STU-77412-B3')" class="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-mono rounded-lg hover:bg-indigo-100 border border-indigo-200">
+                    STU-77412-B3 (Emily)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- html5-qrcode script -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+        let html5QrCodeScanner = null;
+
+        function openScannerModal() {
+            document.getElementById('scannerModal').classList.remove('hidden');
+            if (typeof Html5Qrcode !== 'undefined') {
+                html5QrCodeScanner = new Html5Qrcode("qr-reader");
+                html5QrCodeScanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    (decodedText) => {
+                        html5QrCodeScanner.stop();
+                        simulateScan(decodedText);
+                    },
+                    (errorMessage) => {}
+                ).catch(err => {
+                    document.getElementById('qr-reader').innerHTML = `
+                        <div class="p-4 text-center text-xs text-slate-500">
+                            Camera permission unavailable or running without webcam.<br/>
+                            Use the instant test buttons below or enter the UUID directly!
+                        </div>`;
+                });
+            }
+        }
+
+        function closeScannerModal() {
+            if (html5QrCodeScanner) {
+                html5QrCodeScanner.stop().catch(() => {});
+            }
+            document.getElementById('scannerModal').classList.add('hidden');
+        }
+
+        function simulateScan(uuid) {
+            closeScannerModal();
+            document.getElementById('patronQueryInput').value = uuid;
+            document.getElementById('patronQueryInput').form.submit();
+        }
+
+        function openReturnModal(txId, title, fine) {
+            document.getElementById('modalTransactionId').value = txId;
+            document.getElementById('modalBookTitle').innerText = title;
+            const fineBox = document.getElementById('fineWarningBox');
+            if (fine > 0) {
+                fineBox.classList.remove('hidden');
+                document.getElementById('modalFineDisplay').innerText = '$' + fine.toFixed(2);
+            } else {
+                fineBox.classList.add('hidden');
+            }
+            document.getElementById('returnModal').classList.remove('hidden');
+        }
+
+        function closeReturnModal() {
+            document.getElementById('returnModal').classList.add('hidden');
+        }
+    </script>
+}
