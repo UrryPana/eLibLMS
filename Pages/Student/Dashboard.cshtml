@@ -141,21 +141,18 @@
                                     @if (isOverdue)
                                     {
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-                                            <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
-                                            Overdue by @Math.Abs(daysRemaining) day(s) ($@(loan.FineAmount.ToString("F2")) fine)
+                                            Overdue by @Math.Abs(daysRemaining) day(s) (₱@(loan.FineAmount.ToString("F2")) fine)
                                         </span>
                                     }
                                     else if (daysRemaining <= 2)
                                     {
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                                             Due soon (@daysRemaining days remaining)
                                         </span>
                                     }
                                     else
                                     {
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                                             @daysRemaining days left
                                         </span>
                                     }
@@ -225,11 +222,11 @@
                                     <td class="py-2.5 px-3">
                                         @if (past.FineAmount > 0)
                                         {
-                                            <span>$@past.FineAmount.ToString("F2") @(past.FineWaived ? "(Waived)" : "(Settled)")</span>
+                                            <span>₱@past.FineAmount.ToString("F2") @(past.FineWaived ? "(Waived)" : "(Settled)")</span>
                                         }
                                         else
                                         {
-                                            <span class="text-slate-400">$0.00</span>
+                                            <span class="text-slate-400">₱0.00</span>
                                         }
                                     </td>
                                 </tr>
