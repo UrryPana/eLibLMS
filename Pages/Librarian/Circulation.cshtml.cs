@@ -25,6 +25,7 @@ public class CirculationModel : PageModel
     public string? PatronQuery { get; set; }
 
     public User? SelectedStudent { get; set; }
+    public List<User> Patrons { get; set; } = new();
     public List<BorrowTransaction> ActiveLoans { get; set; } = new();
     public List<BorrowTransaction> PendingHolds { get; set; } = new();
     public List<Book> AvailableBooks { get; set; } = new();
@@ -44,6 +45,12 @@ public class CirculationModel : PageModel
             .AsNoTracking()
             .Where(b => !b.IsDeleted && b.AvailableCopies > 0)
             .OrderBy(b => b.Title)
+            .ToListAsync();
+
+        Patrons = await _context.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDeleted && u.Role == "Student")
+            .OrderBy(u => u.FullName)
             .ToListAsync();
 
         if (string.IsNullOrWhiteSpace(PatronQuery)) return;

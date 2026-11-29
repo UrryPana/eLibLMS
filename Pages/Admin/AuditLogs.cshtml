@@ -21,9 +21,24 @@
     </div>
 
     <!-- Filter -->
-    <form method="get" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex gap-3">
-        <div class="sm:w-64">
-            <select name="Category" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    <form method="get" class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Search</label>
+            <input type="text" id="auditSearchInput" name="Search" value="@Model.Search" placeholder="Search description, actor, category..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Actor</label>
+            <select id="auditActorSelect" name="Actor" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">All Actors</option>
+                @foreach (var actor in Model.Actors)
+                {
+                    <option value="@actor" selected="@(Model.Actor == actor ? "selected" : null)">@actor</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Category</label>
+            <select id="auditCategorySelect" name="Category" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <option value="">All Categories</option>
                 <option value="SECURITY" selected="@(Model.Category == "SECURITY" ? "selected" : null)">Security</option>
                 <option value="CIRCULATION" selected="@(Model.Category == "CIRCULATION" ? "selected" : null)">Circulation</option>
@@ -32,47 +47,63 @@
                 <option value="CONFIG" selected="@(Model.Category == "CONFIG" ? "selected" : null)">Configuration</option>
             </select>
         </div>
-        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition">
-            Filter Logs
-        </button>
-        @if (!string.IsNullOrEmpty(Model.Category))
-        {
-            <a asp-page="./AuditLogs" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">Clear</a>
-        }
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Start Date</label>
+            <input type="date" id="auditStartDate" name="StartDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">End Date</label>
+            <input type="date" id="auditEndDate" name="EndDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-6 flex items-center gap-2">
+            <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition cursor-pointer">
+                Filter
+            </button>
+            @if (!string.IsNullOrEmpty(Model.Category) || !string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Actor) || Model.StartDate.HasValue || Model.EndDate.HasValue)
+            {
+                <a asp-page="./AuditLogs" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">Clear</a>
+            }
+        </div>
     </form>
 
     <!-- Logs Table -->
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="max-h-[34rem] overflow-auto">
             <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        <th class="py-3 px-4">Log #</th>
-                        <th class="py-3 px-4">Timestamp (UTC)</th>
-                        <th class="py-3 px-4">Actor</th>
-                        <th class="py-3 px-4">Category</th>
-                        <th class="py-3 px-4">Description</th>
+                <thead class="sticky top-0 z-10">
+                    <tr class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        <th class="py-3 px-4 whitespace-nowrap">Log #</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Timestamp (UTC)</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Actor</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Category</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Description</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 text-xs">
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                     @foreach (var log in Model.Logs)
                     {
-                        <tr class="hover:bg-slate-50 transition">
-                            <td class="py-3 px-4 font-mono text-slate-400">#@log.LogId</td>
-                            <td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                            <td class="py-3 px-4 font-semibold text-slate-900">
+                        var actorName = log.ActorUser?.Username ?? "System";
+                        <tr data-audit-row
+                            data-search="@($"{actorName} {log.ActionCategory} {log.Description}".ToLowerInvariant())"
+                            data-actor="@actorName.ToLowerInvariant()"
+                            data-category="@log.ActionCategory.ToLowerInvariant()"
+                            data-date="@log.Timestamp.ToString("yyyy-MM-dd")"
+                            class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+                            <td class="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">#@log.LogId</td>
+                            <td class="py-3 px-4 font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                                 @(log.ActorUser?.Username ?? "System / Anonymous")
                                 @if (log.ActorUser != null)
                                 {
                                     <span class="text-[11px] text-slate-400 font-normal">(@log.ActorUser.Role)</span>
                                 }
                             </td>
-                            <td class="py-3 px-4">
-                                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-800">
+                            <td class="py-3 px-4 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                                     @log.ActionCategory
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-slate-700">@log.Description</td>
+                            <td class="py-3 px-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">@log.Description</td>
                         </tr>
                     }
                 </tbody>
@@ -80,3 +111,39 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const searchInput = document.getElementById('auditSearchInput');
+            const actorSelect = document.getElementById('auditActorSelect');
+            const categorySelect = document.getElementById('auditCategorySelect');
+            const startDate = document.getElementById('auditStartDate');
+            const endDate = document.getElementById('auditEndDate');
+            const rows = document.querySelectorAll('[data-audit-row]');
+
+            function applyFilters() {
+                const q = (searchInput?.value || '').trim().toLowerCase();
+                const actor = (actorSelect?.value || '').trim().toLowerCase();
+                const cat = (categorySelect?.value || '').trim().toLowerCase();
+                const start = startDate?.value || '';
+                const end = endDate?.value || '';
+
+                rows.forEach(row => {
+                    const matchSearch = !q || (row.dataset.search || '').includes(q);
+                    const matchActor = !actor || row.dataset.actor === actor;
+                    const matchCat = !cat || row.dataset.category === cat;
+                    const rowDate = row.dataset.date || '';
+                    const matchStart = !start || rowDate >= start;
+                    const matchEnd = !end || rowDate <= end;
+                    row.classList.toggle('hidden', !(matchSearch && matchActor && matchCat && matchStart && matchEnd));
+                });
+            }
+
+            [searchInput, actorSelect, categorySelect, startDate, endDate].forEach(el => {
+                el?.addEventListener('input', applyFilters);
+                el?.addEventListener('change', applyFilters);
+            });
+        })();
+    </script>
+}

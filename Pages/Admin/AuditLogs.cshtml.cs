@@ -18,13 +18,61 @@ public class AuditLogsModel : PageModel
     }
 
     public List<AuditLog> Logs { get; set; } = new();
+    public List<string> Actors { get; set; } = new();
 
     [BindProperty(SupportsGet = true)]
     public string? Category { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? Search { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? Actor { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public DateTime? StartDate { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public DateTime? EndDate { get; set; }
+
     public async Task OnGetAsync()
     {
-        Logs = await _auditService.GetLogsAsync(Category, 500);
+        var allLogs = await _auditService.GetLogsAsync(Category, 500);
+        Actors = allLogs
+            .Select(l => l.ActorUser?.Username ?? "System")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(a => a)
+            .ToList();
+
+        IEnumerable<AuditLog> filtered = allLogs;
+
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            var q = Search.Trim();
+            filtered = filtered.Where(l =>
+                (l.Description?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (l.ActorUser?.Username?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                l.ActionCategory.Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(Actor))
+        {
+            filtered = filtered.Where(l => string.Equals(l.ActorUser?.Username ?? "System", Actor, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (StartDate.HasValue)
+        {
+            var start = StartDate.Value.Date;
+            filtered = filtered.Where(l => l.Timestamp.Date >= start);
+        }
+
+        if (EndDate.HasValue)
+        {
+            var end = EndDate.Value.Date;
+            filtered = filtered.Where(l => l.Timestamp.Date <= end);
+        }
+
+        Logs = filtered.ToList();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync(string? category)
