@@ -115,7 +115,7 @@
                     <div>
                         <div class="text-xs text-slate-400 uppercase font-semibold">Outstanding Fine</div>
                         <div class="text-xl font-bold @(Model.TotalFine > 0 ? "text-rose-600" : "text-emerald-600")">
-                            $@Model.TotalFine.ToString("F2")
+                            ₱@Model.TotalFine.ToString("F2")
                         </div>
                     </div>
                 </div>
@@ -153,7 +153,7 @@
             {
                 <div class="mt-8 pt-6 border-t border-slate-100">
                     <h3 class="text-sm font-bold text-amber-800 uppercase tracking-wider mb-3 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Pending Hold Requests Waiting For Pickup (@Model.PendingHolds.Count)
+                       Pending Hold Requests Waiting For Pickup (@Model.PendingHolds.Count)
                     </h3>
                     <div class="space-y-3">
                         @foreach (var hold in Model.PendingHolds)
@@ -224,7 +224,7 @@
                                             @if (isOverdue)
                                             {
                                                 <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
-                                                    Overdue ($@loan.FineAmount.ToString("F2") fine)
+                                                    Overdue (₱@loan.FineAmount.ToString("F2") fine)
                                                 </span>
                                             }
                                             else
@@ -270,7 +270,7 @@
             <input type="hidden" name="patronQuery" value="@Model.PatronQuery" />
 
             <div id="fineWarningBox" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm hidden">
-                <div class="font-bold">Calculated Overdue Fine: <span id="modalFineDisplay">$0.00</span></div>
+                <div class="font-bold">Calculated Overdue Fine: <span id="modalFineDisplay">₱0.00</span></div>
                 <p class="text-xs mt-1">Collect cash payment or check the box below to waive.</p>
             </div>
 
@@ -311,6 +311,7 @@
             <div id="qr-reader" class="w-full rounded-2xl overflow-hidden bg-slate-100 min-h-[260px] flex items-center justify-center">
                 <span class="text-xs text-slate-400">Webcam viewfinder initializing...</span>
             </div>
+            <div id="qr-reader-file" class="hidden"></div>
         </div>
 
         <!-- Upload QR Code Image -->
@@ -371,10 +372,20 @@
         }
 
         function closeScannerModal() {
-            if (html5QrCodeScanner) {
-                html5QrCodeScanner.stop().catch(() => {});
-            }
             document.getElementById('scannerModal').classList.add('hidden');
+            const statusEl = document.getElementById('qrUploadStatus');
+            if (statusEl) {
+                statusEl.classList.add('hidden');
+                statusEl.textContent = '';
+            }
+            if (html5QrCodeScanner) {
+                try {
+                    const stopResult = html5QrCodeScanner.stop();
+                    if (stopResult && typeof stopResult.catch === 'function') {
+                        stopResult.catch(() => {});
+                    }
+                } catch (e) {}
+            }
         }
 
         function simulateScan(uuid) {
@@ -405,12 +416,13 @@
 
             try {
                 if (html5QrCodeScanner) {
-                    await html5QrCodeScanner.stop().catch(() => {});
-                } else {
-                    html5QrCodeScanner = new Html5Qrcode("qr-reader");
+                    try {
+                        await html5QrCodeScanner.stop();
+                    } catch (e) {}
                 }
 
-                const decodedText = await html5QrCodeScanner.scanFile(file, true);
+                const fileScanner = new Html5Qrcode("qr-reader-file");
+                const decodedText = await fileScanner.scanFile(file, false);
                 simulateScan(decodedText);
             } catch (err) {
                 if (statusEl) {
@@ -429,7 +441,7 @@
             const fineBox = document.getElementById('fineWarningBox');
             if (fine > 0) {
                 fineBox.classList.remove('hidden');
-                document.getElementById('modalFineDisplay').innerText = '$' + fine.toFixed(2);
+                document.getElementById('modalFineDisplay').innerText = '₱' + fine.toFixed(2);
             } else {
                 fineBox.classList.add('hidden');
             }
